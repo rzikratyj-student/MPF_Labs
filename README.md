@@ -20,6 +20,47 @@ mvn jetty:run
 
 Відкрити http://localhost:8080/
 
+## Винятки, AOP і тести (гілка lab10)
+
+### Власні винятки в `core`
+
+| Виняток | Коли | HTTP |
+|---|---|---|
+| `InvalidCommentDeleteException` | `bookId` або `commentId` не більші за 0, не передано `createdAt` | 400 |
+| `CommentTooOldException` | відгуку більше 24 годин | 400 |
+| `BookNotFoundException` | книги з таким id немає | 404 |
+| `BadCommentTextException` | порожній текст, більше 1000 символів або заборонене слово | 400 |
+
+`CommentService.delete(bookId, commentId, createdAt)` спочатку все перевіряє і тільки потім викликає `repo.delete(...)`. `CommentService.checkText(...)` перевіряє текст нового відгуку.
+
+### Обробка помилок
+
+- `GlobalApiExceptionHandler` (`@RestControllerAdvice`) - для REST-контролерів, відповідь завжди `{"error": "...", "status": ..., "path": ..., "timestamp": ...}`
+- `PageExceptionHandler` (`@ControllerAdvice`) - для HTML-сторінок. Проблеми з видаленням відгуку - редірект на `/oops` з повідомленням, інше - сторінка помилки з кодом
+
+Перевірка:
+
+```
+curl -u admin:admin123 -X POST "http://localhost:8080/comments/delete?bookId=1&commentId=1&createdAt=2024-01-01T00:00:00Z"
+{"error":"Коментар створено більше ніж 24 години тому і не може бути видалений","status":400,...}
+```
+
+### AOP
+
+- `CommentServiceLoggingAspect` - `@Around` на `CommentService.delete(..)`: пише параметри, час і помилку, виняток далі не ковтає
+- `ServiceTimingAspect` - міряє час усіх методів `sumdu.edu.ua.core.service..*`, повільніші за 300 мс пише як WARN, решту як DEBUG
+
+### Тести
+
+```
+mvn test
+```
+
+- `core/.../CommentServiceTest` - JUnit 5 + Mockito, 11 тестів: неправильні id, немає дати, старий відгук, нормальне видалення, межа рівно 24 години, порожній/довгий текст, заборонене слово, неіснуюча книга
+- `web/.../CommentDeleteExceptionIT` - `@SpringBootTest` + MockMvc, `CommentService` замінено через `@MockBean`. Перевіряє, що винятки з `core` стають правильними HTTP-відповідями (400, 404), а також 403 для USER і 401 для гостя
+- `NewBookTemplateTest` - шаблон листа
+- ArchUnit-тести в кожному модулі
+
 ## Вхід, ролі і доступ (гілка lab9)
 
 Spring Security. Користувачі лежать у таблиці `users`, паролі в BCrypt. Міграція `V3__security.sql` додає колонки `enabled`, `confirm_code` і ставить паролі тестовим акаунтам:

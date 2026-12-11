@@ -78,6 +78,13 @@ public class AuthController {
         return "redirect:/login";
     }
 
+    @GetMapping("/oops")
+    public String oops(Model model) {
+        model.addAttribute("status", "Ой");
+        model.addAttribute("messageKey", "error.general");
+        return "error";
+    }
+
     @RequestMapping("/403")
     public String forbidden(Model model) {
         model.addAttribute("status", 403);

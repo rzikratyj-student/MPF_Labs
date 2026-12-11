@@ -53,7 +53,8 @@ public class CommentsApiController {
     @DeleteMapping("/api/books/{bookId}/comments/{commentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long bookId, @PathVariable long commentId) {
-        comments.delete(bookId, commentId);
+        var comment = comments.get(bookId, commentId);
+        comments.delete(bookId, commentId, comment.getCreatedAt());
         log.info("Deleted comment #{} of book {}", commentId, bookId);
     }
 }

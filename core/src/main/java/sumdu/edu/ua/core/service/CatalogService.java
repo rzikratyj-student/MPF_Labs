@@ -5,7 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
-import sumdu.edu.ua.core.exception.NotFoundException;
+import sumdu.edu.ua.core.exception.BookNotFoundException;
 import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 
@@ -37,8 +37,7 @@ public class CatalogService {
     }
 
     public Book get(long id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new NotFoundException("Book " + id + " not found"));
+        return repo.findById(id).orElseThrow(() -> new BookNotFoundException(id));
     }
 
     @Transactional

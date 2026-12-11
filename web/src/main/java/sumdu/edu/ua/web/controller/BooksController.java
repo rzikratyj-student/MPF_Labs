@@ -102,7 +102,8 @@ public class BooksController {
 
     @PostMapping("/{id}/comments/{commentId}/delete")
     public String deleteComment(@PathVariable long id, @PathVariable long commentId) {
-        comments.delete(id, commentId);
+        var comment = comments.get(id, commentId);
+        comments.delete(id, commentId, comment.getCreatedAt());
         log.info("Deleted comment #{} of book {}", commentId, id);
         return "redirect:/books/" + id;
     }

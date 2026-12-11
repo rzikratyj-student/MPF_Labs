@@ -1,12 +1,12 @@
 package sumdu.edu.ua.core;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import sumdu.edu.ua.core.domain.Book;
-import sumdu.edu.ua.core.domain.Comment;
-import sumdu.edu.ua.core.domain.Page;
-import sumdu.edu.ua.core.domain.PageRequest;
-import sumdu.edu.ua.core.exception.ConflictException;
-import sumdu.edu.ua.core.exception.ValidationException;
+import sumdu.edu.ua.core.exception.BadCommentTextException;
+import sumdu.edu.ua.core.exception.BookNotFoundException;
+import sumdu.edu.ua.core.exception.CommentTooOldException;
+import sumdu.edu.ua.core.exception.InvalidCommentDeleteException;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
 import sumdu.edu.ua.core.service.CommentService;
@@ -15,76 +15,102 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class CommentServiceTest {
 
     private final Instant now = Instant.parse("2026-12-01T12:00:00Z");
-    private final FakeComments comments = new FakeComments();
-    private final CommentService service = new CommentService(comments, new OneBook(),
-            Clock.fixed(now, ZoneOffset.UTC));
+
+    private CommentRepositoryPort repo;
+    private CatalogRepositoryPort books;
+    private CommentService service;
+
+    @BeforeEach
+    void setUp() {
+        repo = mock(CommentRepositoryPort.class);
+        books = mock(CatalogRepositoryPort.class);
+        service = new CommentService(repo, books, Clock.fixed(now, ZoneOffset.UTC));
+    }
 
     @Test
-    void freshCommentIsDeleted() {
-        comments.saved = new Comment(5, 1, "Іра", "ok", now.minus(Duration.ofHours(2)));
-        service.delete(1, 5);
-        assertEquals(List.of(5L), comments.deleted);
+    void zeroBookIdIsRejected() {
+        assertThrows(InvalidCommentDeleteException.class, () -> service.delete(0, 5, now));
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void negativeCommentIdIsRejected() {
+        assertThrows(InvalidCommentDeleteException.class, () -> service.delete(1, -3, now));
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void missingCreatedAtIsRejected() {
+        assertThrows(InvalidCommentDeleteException.class, () -> service.delete(1, 5, null));
+        verifyNoInteractions(repo);
     }
 
     @Test
     void oldCommentIsNotDeleted() {
-        comments.saved = new Comment(5, 1, "Іра", "ok", now.minus(Duration.ofHours(25)));
-        assertThrows(ConflictException.class, () -> service.delete(1, 5));
-        assertTrue(comments.deleted.isEmpty());
+        var ex = assertThrows(CommentTooOldException.class,
+                () -> service.delete(1, 5, now.minus(Duration.ofHours(25))));
+        assertEquals("Коментар створено більше ніж 24 години тому і не може бути видалений", ex.getMessage());
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void freshCommentIsDeleted() {
+        service.delete(1, 5, now.minus(Duration.ofHours(2)));
+        verify(repo).delete(1, 5);
+    }
+
+    @Test
+    void commentExactly24HoursOldCanStillBeDeleted() {
+        service.delete(1, 5, now.minus(Duration.ofHours(24)));
+        verify(repo).delete(1, 5);
     }
 
     @Test
     void emptyTextIsRejected() {
-        assertThrows(ValidationException.class, () -> service.add(1, "Іра", "  "));
+        assertThrows(BadCommentTextException.class, () -> service.add(1, "olena", "   "));
+        verify(repo, never()).add(anyLong(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
-    static class OneBook implements CatalogRepositoryPort {
-        public Page<Book> search(String query, PageRequest request) {
-            return new Page<>(List.of(), request, 0);
-        }
-
-        public Optional<Book> findById(long id) {
-            return id == 1 ? Optional.of(new Book(1, "Кобзар", "Шевченко", 1840)) : Optional.empty();
-        }
-
-        public Book add(String title, String author, int pubYear) {
-            return null;
-        }
+    @Test
+    void tooLongTextIsRejected() {
+        String text = "а".repeat(CommentService.MAX_TEXT + 1);
+        assertThrows(BadCommentTextException.class, () -> service.add(1, "olena", text));
+        verifyNoInteractions(repo);
     }
 
-    static class FakeComments implements CommentRepositoryPort {
-        Comment saved;
-        List<Long> deleted = new ArrayList<>();
+    @Test
+    void bannedWordIsRejected() {
+        var ex = assertThrows(BadCommentTextException.class,
+                () -> service.add(1, "olena", "Заходьте в наше Казино"));
+        assertEquals("Коментар містить заборонене слово: казино", ex.getMessage());
+        verifyNoInteractions(repo);
+    }
 
-        public Comment add(long bookId, String author, String text) {
-            return null;
-        }
+    @Test
+    void commentForMissingBookIsRejected() {
+        when(books.findById(7)).thenReturn(Optional.empty());
+        assertThrows(BookNotFoundException.class, () -> service.add(7, "olena", "Гарна книга"));
+        verifyNoInteractions(repo);
+    }
 
-        public Page<Comment> list(long bookId, String author, Instant since, PageRequest request) {
-            return new Page<>(List.of(), request, 0);
-        }
-
-        public Optional<Comment> findById(long bookId, long commentId) {
-            return Optional.ofNullable(saved);
-        }
-
-        public void delete(long bookId, long commentId) {
-            deleted.add(commentId);
-        }
-
-        public List<Comment> findByUser(long userId) {
-            return List.of();
-        }
+    @Test
+    void goodCommentIsSavedTrimmed() {
+        when(books.findById(1)).thenReturn(Optional.of(new Book(1, "Кобзар", "Шевченко", 1840)));
+        service.add(1, " olena ", "  Гарна книга  ");
+        verify(repo).add(1, "olena", "Гарна книга");
     }
 }

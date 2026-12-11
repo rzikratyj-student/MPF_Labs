@@ -22,18 +22,19 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         var api = new AntPathRequestMatcher("/api/**");
+        var commentsApi = new AntPathRequestMatcher("/comments/**");
 
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**").permitAll()
-                        .requestMatchers("/login", "/register", "/confirm", "/error", "/403").permitAll()
+                        .requestMatchers("/login", "/register", "/confirm", "/error", "/403", "/oops").permitAll()
                         .requestMatchers(PathRequest.toH2Console()).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/books/add").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/books/**", "/users/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/books/*/comments").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/comments").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/books/**", "/api/**", "/mail/**").hasRole("ADMIN")
+                        .requestMatchers("/books/**", "/api/**", "/mail/**", "/comments/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
@@ -47,8 +48,9 @@ public class SecurityConfig {
                 .httpBasic(basic -> { })
                 .exceptionHandling(e -> e
                         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), api)
+                        .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), commentsApi)
                         .accessDeniedHandler(accessDeniedHandler()))
-                .csrf(csrf -> csrf.ignoringRequestMatchers(api, PathRequest.toH2Console()))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(api, commentsApi, PathRequest.toH2Console()))
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()));
 
         return http.build();
@@ -56,7 +58,7 @@ public class SecurityConfig {
 
     private AccessDeniedHandler accessDeniedHandler() {
         return (req, resp, e) -> {
-            if (req.getRequestURI().startsWith("/api/")) {
+            if (req.getRequestURI().startsWith("/api/") || req.getRequestURI().startsWith("/comments/")) {
                 resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 resp.setContentType("application/json;charset=UTF-8");
                 resp.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Not enough rights\"}");

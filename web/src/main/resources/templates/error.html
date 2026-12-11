@@ -6,6 +6,7 @@
 
 <h1 th:text="${status}">404</h1>
 <p th:text="${messageKey != null} ? #{${messageKey}} : #{error.general}">Щось пішло не так</p>
+<p class="err" th:if="${errorText}" th:text="${errorText}"></p>
 <p><a th:href="@{/books}" th:text="#{nav.back}">Назад</a></p>
 
 <footer th:replace="~{fragments/header :: footer}"></footer>
