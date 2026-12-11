@@ -1,0 +1,12 @@
+insert into books(title, author, pub_year) values ('Кобзар', 'Тарас Шевченко', 1840);
+insert into books(title, author, pub_year) values ('Тигролови', 'Іван Багряний', 1944);
+insert into books(title, author, pub_year) values ('Лісова пісня', 'Леся Українка', 1911);
+insert into books(title, author, pub_year) values ('Інтернат', 'Сергій Жадан', 2017);
+insert into books(title, author, pub_year) values ('Чистий код', 'Роберт Мартін', 2008);
+insert into books(title, author, pub_year) values ('Effective Java', 'Joshua Bloch', 2018);
+insert into books(title, author, pub_year) values ('Spring in Action', 'Craig Walls', 2022);
+insert into books(title, author, pub_year) values ('Місто', 'Валер''ян Підмогильний', 1928);
+insert into books(title, author, pub_year) values ('Ворошиловград', 'Сергій Жадан', 2010);
+insert into books(title, author, pub_year) values ('Head First Java', 'Kathy Sierra', 2022);
+insert into books(title, author, pub_year) values ('Захар Беркут', 'Іван Франко', 1883);
+insert into books(title, author, pub_year) values ('Солодка Даруся', 'Марія Матіос', 2004);

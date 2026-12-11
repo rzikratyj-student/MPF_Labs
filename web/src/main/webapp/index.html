@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <title>Каталог книг</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Каталог книг</h1>
+<form id="search">
+    <input name="q" placeholder="Назва або автор">
+    <select name="sort">
+        <option value="id">за замовчуванням</option>
+        <option value="title">назва</option>
+        <option value="author">автор</option>
+        <option value="-pubYear">спочатку нові</option>
+        <option value="pubYear">спочатку старі</option>
+    </select>
+    <button>Шукати</button>
+</form>
+<table>
+    <thead><tr><th>Назва</th><th>Автор</th><th>Рік</th></tr></thead>
+    <tbody id="rows"></tbody>
+</table>
+<div class="pager">
+    <button id="prev">&larr;</button>
+    <span id="info"></span>
+    <button id="next">&rarr;</button>
+</div>
+<script>
+let page = 0;
+const size = 5;
+
+async function load() {
+    const f = new FormData(document.getElementById('search'));
+    const params = new URLSearchParams({ q: f.get('q'), sort: f.get('sort'), page, size });
+    const r = await fetch('books?' + params);
+    const data = await r.json();
+    const rows = document.getElementById('rows');
+    rows.innerHTML = '';
+    if (!data.items.length) {
+        rows.innerHTML = '<tr><td colspan="3">Нічого не знайдено</td></tr>';
+    }
+    data.items.forEach(b => {
+        const tr = document.createElement('tr');
+        const a = document.createElement('a');
+        a.href = 'book.html?id=' + b.id;
+        a.textContent = b.title;
+        const t = document.createElement('td');
+        t.appendChild(a);
+        tr.appendChild(t);
+        [b.author, b.pubYear].forEach(v => {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+        });
+        rows.appendChild(tr);
+    });
+    const pages = Math.max(data.totalPages, 1);
+    document.getElementById('info').textContent = `сторінка ${page + 1} з ${pages}`;
+    document.getElementById('prev').disabled = page === 0;
+    document.getElementById('next').disabled = page + 1 >= pages;
+}
+
+document.getElementById('search').addEventListener('submit', e => { e.preventDefault(); page = 0; load(); });
+document.getElementById('prev').onclick = () => { page--; load(); };
+document.getElementById('next').onclick = () => { page++; load(); };
+load();
+</script>
+</body>
+</html>

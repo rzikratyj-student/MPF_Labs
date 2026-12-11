@@ -1,0 +1,8 @@
+body { font-family: sans-serif; max-width: 820px; margin: 2rem auto; color: #222; }
+a { color: #1a5fb4; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border-bottom: 1px solid #ddd; padding: .4rem; text-align: left; }
+input, select, textarea { padding: .3rem; }
+.pager { margin-top: 1rem; display: flex; gap: .5rem; align-items: center; }
+.muted { color: #777; font-size: .9em; }
+.err { color: #b00; }
