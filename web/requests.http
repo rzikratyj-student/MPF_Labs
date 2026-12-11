@@ -1,0 +1,26 @@
+### список книг
+GET http://localhost:7000/api/books?q=жадан&sort=-pubYear&page=0&size=5
+
+### одна книга з відгуками
+GET http://localhost:7000/api/books/1
+
+### нова книга
+POST http://localhost:7000/api/books
+Content-Type: application/json
+
+{"title": "Тіні забутих предків", "author": "Михайло Коцюбинський", "pubYear": 1911}
+
+### новий відгук
+POST http://localhost:7000/api/books/1/comments
+Content-Type: application/json
+
+{"author": "Петро", "text": "Прочитав за вечір"}
+
+### видалити відгук
+DELETE http://localhost:7000/api/books/1/comments/1
+
+### помилка 400
+GET http://localhost:7000/api/books/abc
+
+### помилка 404
+GET http://localhost:7000/api/books/999

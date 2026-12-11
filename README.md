@@ -45,6 +45,21 @@ mvn jetty:run
 - WARN - усі відповіді 4xx
 - ERROR - 5xx разом зі стектрейсом
 
+## Версія на Javalin (гілка lab3-javalin)
+
+Той самий застосунок, але HTTP-рівень на Javalin замість сервлетів. Модулі `core` і `persistence` не змінювались.
+
+```
+mvn clean install
+cd web
+mvn exec:java
+```
+
+Відкрити http://localhost:7000/ , API доступне за `/api/books...` (і так само за `/books...`, щоб працювали сторінки).
+Готові запити для перевірки лежать у `web/requests.http` (IntelliJ HTTP Client або REST Client у VS Code).
+
+Кожен запит до `/api` пишеться в лог двічі: на вході (`-->`) і на виході (`<--` зі статусом і часом).
+
 ## Тести
 
 `mvn test` запускає ArchUnit-перевірки в кожному модулі і тест правила 24 годин.
