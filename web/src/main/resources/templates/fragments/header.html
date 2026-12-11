@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <title th:text="${title} + ' | ' + #{app.title}">Каталог</title>
@@ -9,8 +9,16 @@
 <header th:fragment="header">
     <nav class="top">
         <a class="logo" th:href="@{/books}" th:text="#{app.title}">Каталог книг</a>
-        <a th:href="@{/books}" th:text="#{nav.books}">Книги</a>
-        <a th:href="@{/books/add}" th:text="#{nav.add}">Додати книгу</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/books}" th:text="#{nav.books}">Книги</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/books/add}" th:text="#{nav.add}">Додати книгу</a>
+        <span sec:authorize="isAuthenticated()" class="who">
+            <span sec:authentication="name">user</span>
+            <span class="role" sec:authorize="hasRole('ADMIN')">admin</span>
+        </span>
+        <form sec:authorize="isAuthenticated()" method="post" th:action="@{/logout}" class="inline">
+            <button type="submit" th:text="#{nav.logout}">Вийти</button>
+        </form>
+        <a sec:authorize="!isAuthenticated()" th:href="@{/login}" th:text="#{login.title}">Вхід</a>
         <span class="lang">
             <a th:href="@{''(lang='uk')}">UA</a> |
             <a th:href="@{''(lang='en')}">EN</a>

@@ -1,6 +1,7 @@
 package sumdu.edu.ua.core.service;
 
 import jakarta.transaction.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
@@ -39,6 +40,7 @@ public class CommentService {
     }
 
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public Comment add(long bookId, String author, String text) {
         if (author == null || author.isBlank() || text == null || text.isBlank()) {
             throw new ValidationException("author and text are required");
@@ -54,6 +56,7 @@ public class CommentService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(long bookId, long commentId) {
         Comment comment = repo.findById(bookId, commentId)
                 .orElseThrow(() -> new NotFoundException("Comment " + commentId + " not found"));

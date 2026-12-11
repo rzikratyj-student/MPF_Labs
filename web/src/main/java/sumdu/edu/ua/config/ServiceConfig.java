@@ -5,6 +5,9 @@ import org.springframework.context.annotation.Configuration;
 import sumdu.edu.ua.core.port.CatalogRepositoryPort;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
 import sumdu.edu.ua.core.port.UserRepositoryPort;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import sumdu.edu.ua.core.service.AppUserDetailsService;
 import sumdu.edu.ua.core.service.CatalogService;
 import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.core.service.UserService;
@@ -30,7 +33,17 @@ public class ServiceConfig {
     }
 
     @Bean
-    public UserService userService(UserRepositoryPort userRepo) {
-        return new UserService(userRepo);
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public UserService userService(UserRepositoryPort userRepo, PasswordEncoder encoder) {
+        return new UserService(userRepo, encoder);
+    }
+
+    @Bean
+    public AppUserDetailsService userDetailsService(UserRepositoryPort userRepo) {
+        return new AppUserDetailsService(userRepo);
     }
 }

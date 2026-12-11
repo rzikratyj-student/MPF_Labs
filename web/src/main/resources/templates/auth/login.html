@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{login.title})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<h1 th:text="#{login.title}">Вхід</h1>
+
+<p class="err" th:if="${param.error}" th:text="#{login.error}">Неправильний логін або пароль</p>
+<p class="flash" th:if="${param.logout}" th:text="#{login.loggedOut}">Ви вийшли</p>
+
+<form method="post" th:action="@{/login}" class="form">
+    <label for="username" th:text="#{login.username}">Логін</label>
+    <input type="text" id="username" name="username" autofocus required>
+
+    <label for="password" th:text="#{login.password}">Пароль</label>
+    <input type="password" id="password" name="password" required>
+
+    <button type="submit" th:text="#{login.submit}">Увійти</button>
+</form>
+
+<p><span th:text="#{login.noAccount}">Ще немає акаунта?</span> <a th:href="@{/register}" th:text="#{register.title}">Реєстрація</a></p>
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

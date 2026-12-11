@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.language}">
 <head th:replace="~{fragments/header :: head(#{books.title})}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 
 <h1 th:text="#{books.title}">Книги</h1>
+<p sec:authorize="hasRole('ADMIN')"><a class="btn" th:href="@{/books/add}" th:text="'+ ' + #{nav.add}">+ Додати книгу</a></p>
 
 <form method="get" th:action="@{/books}" class="search">
     <input name="q" th:value="${q}" th:placeholder="#{books.search.hint}">

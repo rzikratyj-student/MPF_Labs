@@ -18,6 +18,8 @@ import sumdu.edu.ua.core.exception.ValidationException;
 import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.web.dto.CommentRequest;
 
+import java.security.Principal;
+
 @RestController
 public class CommentsApiController {
 
@@ -38,11 +40,11 @@ public class CommentsApiController {
 
     @PostMapping("/api/comments")
     @ResponseStatus(HttpStatus.CREATED)
-    public Comment add(@RequestBody CommentRequest body) {
+    public Comment add(@RequestBody CommentRequest body, Principal principal) {
         if (body.bookId() == null || body.bookId() < 1) {
             throw new ValidationException("bookId is required");
         }
-        Comment saved = comments.add(body.bookId(), body.author(), body.text());
+        Comment saved = comments.add(body.bookId(), principal.getName(), body.text());
         log.info("New comment #{} for book {} from '{}', length {}",
                 saved.getId(), saved.getBookId(), saved.getAuthor(), saved.getText().length());
         return saved;

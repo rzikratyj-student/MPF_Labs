@@ -10,5 +10,9 @@ public interface UserRepositoryPort {
 
     Optional<User> findByUsername(String username);
 
-    User create(String username, String password, String role);
+    Optional<User> findByConfirmCode(String code);
+
+    User create(String username, String password, String role, boolean enabled, String confirmCode);
+
+    void enable(long id);
 }

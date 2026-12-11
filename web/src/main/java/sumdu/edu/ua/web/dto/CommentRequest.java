@@ -1,4 +1,4 @@
 package sumdu.edu.ua.web.dto;
 
-public record CommentRequest(Long bookId, String author, String text) {
+public record CommentRequest(Long bookId, String text) {
 }

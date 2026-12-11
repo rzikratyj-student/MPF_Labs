@@ -42,6 +42,26 @@ public class MailService {
         return templates.process("new_book.ftl", model);
     }
 
+    public void sendConfirmation(String username, String link) {
+        if (!settings.enabled() || settings.to() == null || settings.to().isBlank()) {
+            log.info("Mail is turned off, confirmation link for {}: {}", username, link);
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(settings.to());
+            helper.setFrom(settings.from());
+            helper.setSubject("Підтвердження реєстрації в каталозі");
+            helper.setText("<p>Привіт, " + username + "!</p><p>Щоб увімкнути акаунт, перейдіть за посиланням: "
+                    + "<a href=\"" + link + "\">" + link + "</a></p>", true);
+            mailSender.send(message);
+            log.info("Confirmation email for {} sent", username);
+        } catch (Exception e) {
+            log.error("Confirmation email for {} was not sent: {}. Link: {}", username, e.getMessage(), link);
+        }
+    }
+
     public void sendNewBookEmail(Book book) {
         if (!settings.enabled() || settings.to() == null || settings.to().isBlank()) {
             log.info("Mail is turned off, letter about '{}' was not sent", book.getTitle());

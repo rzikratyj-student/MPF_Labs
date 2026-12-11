@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.security.Principal;
 import sumdu.edu.ua.config.AppProperties;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.PageRequest;
@@ -87,13 +88,13 @@ public class BooksController {
 
     @PostMapping("/{id}/comments")
     public String addComment(@PathVariable long id, @Valid @ModelAttribute("commentForm") CommentForm form,
-                             BindingResult errors, Model model) {
+                             BindingResult errors, Model model, Principal principal) {
         if (errors.hasErrors()) {
             model.addAttribute("book", catalog.get(id));
             model.addAttribute("comments", comments.list(id, new PageRequest(0, props.commentsOnPage())).getItems());
             return "book";
         }
-        var saved = comments.add(id, form.getAuthor(), form.getText());
+        var saved = comments.add(id, principal.getName(), form.getText());
         log.info("New comment #{} for book {} from '{}', length {}",
                 saved.getId(), id, saved.getAuthor(), saved.getText().length());
         return "redirect:/books/" + id;

@@ -30,8 +30,25 @@ public class JpaUserAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public Optional<User> findByConfirmCode(String code) {
+        return users.findByConfirmCode(code).map(Mapper::user);
+    }
+
+    @Override
     @Transactional
-    public User create(String username, String password, String role) {
-        return Mapper.user(users.save(new UserEntity(username, password, role)));
+    public User create(String username, String password, String role, boolean enabled, String confirmCode) {
+        var entity = new UserEntity(username, password, role);
+        entity.setEnabled(enabled);
+        entity.setConfirmCode(confirmCode);
+        return Mapper.user(users.save(entity));
+    }
+
+    @Override
+    @Transactional
+    public void enable(long id) {
+        users.findById(id).ifPresent(u -> {
+            u.setEnabled(true);
+            u.setConfirmCode(null);
+        });
     }
 }

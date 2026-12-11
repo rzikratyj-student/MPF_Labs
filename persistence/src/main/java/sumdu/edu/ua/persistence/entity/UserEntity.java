@@ -29,6 +29,12 @@ public class UserEntity {
     @Column(nullable = false, length = 20)
     private String role;
 
+    @Column(nullable = false)
+    private boolean enabled = true;
+
+    @Column(name = "confirm_code", length = 64)
+    private String confirmCode;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CommentEntity> comments = new ArrayList<>();
 
@@ -68,6 +74,22 @@ public class UserEntity {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public String getConfirmCode() {
+        return confirmCode;
+    }
+
+    public void setConfirmCode(String confirmCode) {
+        this.confirmCode = confirmCode;
     }
 
     public List<CommentEntity> getComments() {

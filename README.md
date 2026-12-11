@@ -20,6 +20,47 @@ mvn jetty:run
 
 Відкрити http://localhost:8080/
 
+## Вхід, ролі і доступ (гілка lab9)
+
+Spring Security. Користувачі лежать у таблиці `users`, паролі в BCrypt. Міграція `V3__security.sql` додає колонки `enabled`, `confirm_code` і ставить паролі тестовим акаунтам:
+
+| Логін | Пароль | Роль |
+|---|---|---|
+| admin | admin123 | ADMIN |
+| olena | olena123 | USER |
+| petro | petro123 | USER |
+
+Хто що може:
+
+| | Гість | USER | ADMIN |
+|---|---|---|---|
+| `/login`, `/register` | так | так | так |
+| дивитись книги і відгуки | ні, кидає на `/login` | так | так |
+| писати відгук | ні | так | так |
+| додавати книги, видаляти відгуки | ні | ні, 403 | так |
+| `/api/**` | 401 | тільки GET і новий відгук | усе |
+| `/h2-console` | ні | ні | так |
+
+Що де:
+
+- `web.security.SecurityConfig` - правила доступу, форма входу `/login`, вихід на `/login?logout`, HTTP Basic для API, 401 для API замість редіректу, своя сторінка `/403`
+- `core.service.AppUserDetailsService` - своя реалізація `UserDetailsService`, бере користувача з БД через порт
+- `core.service.UserService` - реєстрація (перевірка логіна, пароля, дублікатів, хешування) і підтвердження акаунта
+- `@PreAuthorize` на методах `CatalogService.add`, `CommentService.add` і `CommentService.delete` - друга лінія захисту, навіть якщо хтось обійде URL-правила
+- `web.security.SecurityAudit` - пише в лог `security.audit` вхід, невдалий вхід, вихід і відмови в доступі
+- у шаблонах `sec:authorize` ховає кнопки адміна від звичайних користувачів, у шапці видно ім'я (`sec:authentication="name"`) і кнопку «Вийти»
+
+Реєстрація: `/register`. Якщо пошта вимкнена (`MAIL_ENABLED=false`), акаунт одразу активний. Якщо увімкнена - акаунт неактивний, поки не перейти за посиланням `/confirm?code=...` з листа.
+
+API з Postman або curl:
+
+```
+curl -i http://localhost:8080/api/books                       # 401
+curl -u olena:olena123 http://localhost:8080/api/books        # 200
+curl -u olena:olena123 -X POST -H "Content-Type: application/json" -d "{\"title\":\"X\",\"author\":\"Y\",\"pubYear\":2000}" http://localhost:8080/api/books   # 403
+curl -u admin:admin123 -X POST -H "Content-Type: application/json" -d "{\"title\":\"X\",\"author\":\"Y\",\"pubYear\":2000}" http://localhost:8080/api/books   # 201
+```
+
 ## База через JPA і Flyway (гілка lab8)
 
 JDBC-коду більше немає ніде. У `persistence`:
@@ -108,16 +149,16 @@ JSON API нікуди не зникло, тільки переїхало на `/
 | GET | `/api/books/{id}` | книга і її відгуки |
 | POST | `/api/books` | нова книга, JSON `{"title","author","pubYear"}`, 201 |
 | GET | `/api/books/{id}/comments` | відгуки до книги |
-| POST | `/api/comments` | новий відгук, JSON `{"bookId","author","text"}`, 201 |
+| POST | `/api/comments` | новий відгук від поточного користувача, JSON `{"bookId","text"}`, 201 |
 | DELETE | `/api/books/{id}/comments/{commentId}` | видалити відгук, 204. Старший за 24 години - 409 |
 | GET | `/api/info` | назва застосунку і кількість книг |
 
 Приклади:
 
 ```
-curl "http://localhost:8080/api/books?q=жадан"
-curl http://localhost:8080/api/books/1
-curl -X POST -H "Content-Type: application/json" -d "{\"bookId\":1,\"author\":\"Іра\",\"text\":\"Класна\"}" http://localhost:8080/api/comments
+curl -u olena:olena123 "http://localhost:8080/api/books?q=жадан"
+curl -u olena:olena123 http://localhost:8080/api/books/1
+curl -X POST -H "Content-Type: application/json" -u olena:olena123 -d "{\"bookId\":1,\"text\":\"Класна\"}" http://localhost:8080/api/comments
 ```
 
 Помилки API ловить `ApiExceptionHandler` (`@RestControllerAdvice`), а помилки сторінок - `PageExceptionHandler` і завжди віддає один формат:

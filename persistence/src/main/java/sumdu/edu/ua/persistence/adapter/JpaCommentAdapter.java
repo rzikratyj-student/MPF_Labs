@@ -9,7 +9,6 @@ import sumdu.edu.ua.core.domain.PageRequest;
 import sumdu.edu.ua.core.exception.NotFoundException;
 import sumdu.edu.ua.core.port.CommentRepositoryPort;
 import sumdu.edu.ua.persistence.entity.CommentEntity;
-import sumdu.edu.ua.persistence.entity.UserEntity;
 import sumdu.edu.ua.persistence.repository.BookRepository;
 import sumdu.edu.ua.persistence.repository.CommentRepository;
 import sumdu.edu.ua.persistence.repository.UserRepository;
@@ -38,7 +37,7 @@ public class JpaCommentAdapter implements CommentRepositoryPort {
         var book = books.findById(bookId)
                 .orElseThrow(() -> new NotFoundException("Book " + bookId + " not found"));
         var user = users.findByUsername(author)
-                .orElseGet(() -> users.save(new UserEntity(author, "-", "USER")));
+                .orElseThrow(() -> new NotFoundException("User " + author + " not found"));
         var comment = new CommentEntity(text);
         book.addComment(comment);
         user.addComment(comment);

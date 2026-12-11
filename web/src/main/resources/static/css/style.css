@@ -18,3 +18,6 @@ input, select, textarea { padding: .35rem; font: inherit; }
 form.inline { display: inline; }
 form.inline button { font-size: .8em; }
 footer { margin-top: 2rem; border-top: 1px solid #ddd; }
+.who { font-size: .9em; color: #444; }
+.role { background: #1a5fb4; color: #fff; border-radius: 3px; padding: 0 .3rem; font-size: .8em; }
+a.btn { display: inline-block; background: #1a5fb4; color: #fff; padding: .35rem .8rem; border-radius: 4px; text-decoration: none; }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.language}">
 <head th:replace="~{fragments/header :: head(${book.title})}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
@@ -14,7 +14,7 @@
         <a th:href="@{/users/{uid}/comments(uid=${c.userId})}"><b th:text="${c.author} + ':'">Автор:</b></a>
         <span th:text="${c.text}">текст</span>
         <span class="muted" th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></span>
-        <form method="post" th:action="@{/books/{id}/comments/{cid}/delete(id=${book.id},cid=${c.id})}" class="inline">
+        <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/books/{id}/comments/{cid}/delete(id=${book.id},cid=${c.id})}" class="inline">
             <button type="submit" th:text="#{comments.delete}">видалити</button>
         </form>
     </li>
@@ -22,10 +22,7 @@
 
 <h3 th:text="#{comments.add}">Залишити відгук</h3>
 <form method="post" th:action="@{/books/{id}/comments(id=${book.id})}" th:object="${commentForm}" class="form">
-    <label th:text="#{comments.author}">Ім'я</label>
-    <input type="text" th:field="*{author}">
-    <span class="err" th:if="${#fields.hasErrors('author')}" th:errors="*{author}"></span>
-
+    <p class="muted"><span th:text="#{comments.as}">Від імені</span> <b sec:authentication="name">user</b></p>
     <label th:text="#{comments.text}">Відгук</label>
     <textarea rows="3" th:field="*{text}"></textarea>
     <span class="err" th:if="${#fields.hasErrors('text')}" th:errors="*{text}"></span>

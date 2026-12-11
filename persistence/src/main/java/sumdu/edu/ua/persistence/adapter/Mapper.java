@@ -17,7 +17,7 @@ final class Mapper {
     }
 
     static User user(UserEntity e) {
-        return new User(e.getId(), e.getUsername(), e.getPassword(), e.getRole());
+        return new User(e.getId(), e.getUsername(), e.getPassword(), e.getRole(), e.isEnabled(), e.getConfirmCode());
     }
 
     static Comment comment(CommentEntity e) {
