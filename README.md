@@ -45,20 +45,26 @@ mvn jetty:run
 - WARN - усі відповіді 4xx
 - ERROR - 5xx разом зі стектрейсом
 
-## Версія на Javalin (гілка lab3-javalin)
+## Spring Boot (гілка lab4)
 
-Той самий застосунок, але HTTP-рівень на Javalin замість сервлетів. Модулі `core` і `persistence` не змінювались.
+Сервлети лишились, але тепер їх створює і реєструє Spring (`ServletConfig`), а залежності приходять через конструктор. `web.xml` більше немає.
+
+- `@Repository` - JDBC-репозиторії в `persistence`
+- `@Configuration` + `@Bean` - `ServiceConfig` (сервіси з `core`, `Clock`), `ServletConfig` (сервлети і фільтр), `DatabaseConfig` (створення схеми)
+- `@Service` - `StatsService`
+- `@Component` - `StartupReport`, тут ін'єкція через поля (`@Autowired`) і `@PostConstruct` / `@PreDestroy`
+- `@ConfigurationProperties` - `AppProperties`, читає `app.*` з `application.yml`
+
+Запуск:
 
 ```
 mvn clean install
-cd web
-mvn exec:java
+java -jar web/target/web.war
 ```
 
-Відкрити http://localhost:7000/ , API доступне за `/api/books...` (і так само за `/books...`, щоб працювали сторінки).
-Готові запити для перевірки лежать у `web/requests.http` (IntelliJ HTTP Client або REST Client у VS Code).
+або `cd web` і `mvn spring-boot:run`.
 
-Кожен запит до `/api` пишеться в лог двічі: на вході (`-->`) і на виході (`<--` зі статусом і часом).
+Після старту в лозі видно, які наші біни піднялись. Додатково є `GET /info` - назва застосунку з налаштувань і кількість книг.
 
 ## Тести
 

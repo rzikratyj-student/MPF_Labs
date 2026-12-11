@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: book-catalog
+
+server:
+  port: 8080
+
+app:
+  title: Каталог книг
+  page-size: 5
+  comments-on-page: 20
+
+logging:
+  level:
+    sumdu.edu.ua: INFO

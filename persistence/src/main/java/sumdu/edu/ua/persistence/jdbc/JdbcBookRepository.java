@@ -1,5 +1,6 @@
 package sumdu.edu.ua.persistence.jdbc;
 
+import org.springframework.stereotype.Repository;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 
+@Repository
 public class JdbcBookRepository implements CatalogRepositoryPort {
 
     private static final Map<String, String> COLUMNS = Map.of(

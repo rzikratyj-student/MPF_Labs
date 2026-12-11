@@ -6,9 +6,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import sumdu.edu.ua.config.Beans;
+import sumdu.edu.ua.config.AppProperties;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.PageRequest;
+import sumdu.edu.ua.core.service.CatalogService;
+import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.web.error.BadRequestException;
 import sumdu.edu.ua.web.error.ErrorFilter;
 
@@ -19,6 +21,16 @@ public class BooksServlet extends HttpServlet {
 
     private static final Logger log = LoggerFactory.getLogger(BooksServlet.class);
 
+    private final CatalogService catalog;
+    private final CommentService comments;
+    private final AppProperties props;
+
+    public BooksServlet(CatalogService catalog, CommentService comments, AppProperties props) {
+        this.catalog = catalog;
+        this.comments = comments;
+        this.props = props;
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String[] parts = parts(req);
@@ -26,14 +38,14 @@ public class BooksServlet extends HttpServlet {
             list(req, resp);
         } else if (parts.length == 1) {
             long id = Params.id(parts[0], "id");
-            Book book = Beans.catalog().get(id);
-            var comments = Beans.comments().list(id, new PageRequest(0, 20));
-            Json.send(resp, 200, Map.of("book", book, "comments", comments));
+            Book book = catalog.get(id);
+            var list = comments.list(id, new PageRequest(0, props.commentsOnPage()));
+            Json.send(resp, 200, Map.of("book", book, "comments", list));
         } else if (parts.length == 2 && parts[1].equals("comments")) {
             long id = Params.id(parts[0], "id");
             int page = Params.intOr(req.getParameter("page"), 0, "page");
-            int size = Params.intOr(req.getParameter("size"), 20, "size");
-            Json.send(resp, 200, Beans.comments().list(id, new PageRequest(page, size)));
+            int size = Params.intOr(req.getParameter("size"), props.commentsOnPage(), "size");
+            Json.send(resp, 200, comments.list(id, new PageRequest(page, size)));
         } else {
             notFound(req, resp);
         }
@@ -44,13 +56,13 @@ public class BooksServlet extends HttpServlet {
         String[] parts = parts(req);
         if (parts.length == 0) {
             JsonNode body = readJson(req);
-            Book saved = Beans.catalog().add(text(body, "title"), text(body, "author"),
+            Book saved = catalog.add(text(body, "title"), text(body, "author"),
                     body.path("pubYear").asInt(0));
             log.info("New book #{} '{}'", saved.getId(), saved.getTitle());
             Json.send(resp, 201, saved);
         } else if (parts.length == 2 && parts[1].equals("comments")) {
             long bookId = Params.id(parts[0], "id");
-            var comment = Beans.comments().add(bookId, req.getParameter("author"), req.getParameter("text"));
+            var comment = comments.add(bookId, req.getParameter("author"), req.getParameter("text"));
             log.info("New comment #{} for book {} from '{}', length {}",
                     comment.getId(), bookId, comment.getAuthor(), comment.getText().length());
             Json.send(resp, 201, comment);
@@ -65,7 +77,7 @@ public class BooksServlet extends HttpServlet {
         if (parts.length == 3 && parts[1].equals("comments")) {
             long bookId = Params.id(parts[0], "id");
             long commentId = Params.id(parts[2], "commentId");
-            Beans.comments().delete(bookId, commentId);
+            comments.delete(bookId, commentId);
             log.info("Deleted comment #{} of book {}", commentId, bookId);
             resp.setStatus(HttpServletResponse.SC_NO_CONTENT);
         } else {
@@ -75,7 +87,7 @@ public class BooksServlet extends HttpServlet {
 
     private void list(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         int page = Params.intOr(req.getParameter("page"), 0, "page");
-        int size = Params.intOr(req.getParameter("size"), 10, "size");
+        int size = Params.intOr(req.getParameter("size"), props.pageSize(), "size");
         String sort = req.getParameter("sort");
         boolean desc = false;
         if (sort == null || sort.isBlank()) {
@@ -84,7 +96,7 @@ public class BooksServlet extends HttpServlet {
             desc = true;
             sort = sort.substring(1);
         }
-        var result = Beans.catalog().search(req.getParameter("q"), new PageRequest(page, size, sort, desc));
+        var result = catalog.search(req.getParameter("q"), new PageRequest(page, size, sort, desc));
         Json.send(resp, 200, result);
     }
 
