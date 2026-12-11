@@ -1,4 +1,4 @@
-package sumdu.edu.ua.web.controller;
+package sumdu.edu.ua.web.controller.api;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,24 +19,24 @@ import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.web.dto.CommentRequest;
 
 @RestController
-public class CommentsController {
+public class CommentsApiController {
 
-    private static final Logger log = LoggerFactory.getLogger(CommentsController.class);
+    private static final Logger log = LoggerFactory.getLogger(CommentsApiController.class);
 
     private final CommentService comments;
 
-    public CommentsController(CommentService comments) {
+    public CommentsApiController(CommentService comments) {
         this.comments = comments;
     }
 
-    @GetMapping("/books/{bookId}/comments")
+    @GetMapping("/api/books/{bookId}/comments")
     public Page<Comment> list(@PathVariable long bookId,
                               @RequestParam(defaultValue = "0") int page,
                               @RequestParam(defaultValue = "20") int size) {
         return comments.list(bookId, new PageRequest(page, size));
     }
 
-    @PostMapping("/comments")
+    @PostMapping("/api/comments")
     @ResponseStatus(HttpStatus.CREATED)
     public Comment add(@RequestBody CommentRequest body) {
         if (body.bookId() == null || body.bookId() < 1) {
@@ -48,7 +48,7 @@ public class CommentsController {
         return saved;
     }
 
-    @DeleteMapping("/books/{bookId}/comments/{commentId}")
+    @DeleteMapping("/api/books/{bookId}/comments/{commentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long bookId, @PathVariable long commentId) {
         comments.delete(bookId, commentId);

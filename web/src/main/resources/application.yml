@@ -1,9 +1,16 @@
 spring:
   application:
     name: book-catalog
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
 
 server:
   port: 8080
+  servlet:
+    session:
+      tracking-modes: cookie
 
 app:
   title: Каталог книг

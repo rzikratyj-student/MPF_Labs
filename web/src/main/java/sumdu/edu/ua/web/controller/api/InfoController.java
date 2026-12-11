@@ -1,4 +1,4 @@
-package sumdu.edu.ua.web.controller;
+package sumdu.edu.ua.web.controller.api;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,7 +18,7 @@ public class InfoController {
         this.props = props;
     }
 
-    @GetMapping("/info")
+    @GetMapping("/api/info")
     public Map<String, Object> info() {
         return stats.stats(props.title());
     }

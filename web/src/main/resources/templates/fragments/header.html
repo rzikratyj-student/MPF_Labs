@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <title th:text="${title} + ' | ' + #{app.title}">Каталог</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header th:fragment="header">
+    <nav class="top">
+        <a class="logo" th:href="@{/books}" th:text="#{app.title}">Каталог книг</a>
+        <a th:href="@{/books}" th:text="#{nav.books}">Книги</a>
+        <a th:href="@{/books/add}" th:text="#{nav.add}">Додати книгу</a>
+        <span class="lang">
+            <a th:href="@{''(lang='uk')}">UA</a> |
+            <a th:href="@{''(lang='en')}">EN</a>
+        </span>
+    </nav>
+    <p class="flash" th:if="${message}" th:text="#{${message}}"></p>
+</header>
+<footer th:fragment="footer">
+    <p class="muted" th:text="#{footer.text}">Каталог книг, 2026</p>
+</footer>
+</body>
+</html>

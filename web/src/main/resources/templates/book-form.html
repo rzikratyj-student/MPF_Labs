@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{form.add})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<h1 th:text="#{form.add}">Нова книга</h1>
+
+<form method="post" th:action="@{/books/add}" th:object="${book}" class="form">
+    <label th:text="#{book.title}">Назва</label>
+    <input type="text" th:field="*{title}">
+    <span class="err" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+
+    <label th:text="#{book.author}">Автор</label>
+    <input type="text" th:field="*{author}">
+    <span class="err" th:if="${#fields.hasErrors('author')}" th:errors="*{author}"></span>
+
+    <label th:text="#{book.year}">Рік</label>
+    <input type="number" th:field="*{pubYear}">
+    <span class="err" th:if="${#fields.hasErrors('pubYear')}" th:errors="*{pubYear}"></span>
+
+    <button type="submit" th:text="#{form.save}">Зберегти</button>
+</form>
+
+<p><a th:href="@{/books}" th:text="#{nav.back}">Назад</a></p>
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

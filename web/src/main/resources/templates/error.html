@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{error.title})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<h1 th:text="${status}">404</h1>
+<p th:text="${messageKey != null} ? #{${messageKey}} : #{error.general}">Щось пішло не так</p>
+<p><a th:href="@{/books}" th:text="#{nav.back}">Назад</a></p>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

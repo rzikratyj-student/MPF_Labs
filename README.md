@@ -20,32 +20,53 @@ mvn jetty:run
 
 Відкрити http://localhost:8080/
 
-## API (Spring MVC, гілка lab5)
+## Сторінки на Thymeleaf (гілка lab6)
+
+| Адреса | Шаблон | Що там |
+|---|---|---|
+| `/books` | `books.html` | список книг, пошук, сортування, сторінки. Якщо нічого немає - напис «Немає книг» (`th:if` / `th:unless`) |
+| `/books/{id}` | `book.html` | книга, відгуки, форма відгуку, кнопка видалення |
+| `/books/add` | `book-form.html` | форма нової книги, поля прив'язані до `BookForm` через `th:object` і `th:field`, помилки біля полів |
+| будь-яка помилка | `error.html` | 400 / 404 / 409 з поясненням |
+
+Шапка, підвал і `<head>` винесені в `templates/fragments/header.html` і підключаються через `th:replace`.
+
+Тексти інтерфейсу лежать у `messages.properties` (українська) і `messages_en.properties` (англійська). Мова береться із заголовка `Accept-Language` браузера, а ще її можна перемкнути посиланнями UA / EN у шапці (параметр `?lang=en`, запам'ятовується в cookie).
+
+Перевірити переклад з консолі:
+
+```
+curl -H "Accept-Language: en" http://localhost:8080/books
+```
+
+JSON API нікуди не зникло, тільки переїхало на `/api/...`.
+
+## JSON API (`/api`)
 
 Сервлетів більше немає, запити розбирає `DispatcherServlet`, а обробляють `@RestController`-и з пакета `web.controller`. MVC налаштовано вручну в `WebConfig` (`@EnableWebMvc`): конвертери JSON і роздача статичних сторінок.
 
 | Метод | Адреса | Відповідь |
 |---|---|---|
-| GET | `/books?q=&page=0&size=5&sort=title` | сторінка книг. `sort`: id, title, author, pubYear, з мінусом спереду - у зворотному порядку |
-| GET | `/books/{id}` | книга і її відгуки |
-| POST | `/books` | нова книга, JSON `{"title","author","pubYear"}`, 201 |
-| GET | `/books/{id}/comments` | відгуки до книги |
-| POST | `/comments` | новий відгук, JSON `{"bookId","author","text"}`, 201 |
-| DELETE | `/books/{id}/comments/{commentId}` | видалити відгук, 204. Старший за 24 години - 409 |
-| GET | `/info` | назва застосунку і кількість книг |
+| GET | `/api/books?q=&page=0&size=5&sort=title` | сторінка книг. `sort`: id, title, author, pubYear, з мінусом спереду - у зворотному порядку |
+| GET | `/api/books/{id}` | книга і її відгуки |
+| POST | `/api/books` | нова книга, JSON `{"title","author","pubYear"}`, 201 |
+| GET | `/api/books/{id}/comments` | відгуки до книги |
+| POST | `/api/comments` | новий відгук, JSON `{"bookId","author","text"}`, 201 |
+| DELETE | `/api/books/{id}/comments/{commentId}` | видалити відгук, 204. Старший за 24 години - 409 |
+| GET | `/api/info` | назва застосунку і кількість книг |
 
 Приклади:
 
 ```
-curl "http://localhost:8080/books?q=жадан"
-curl http://localhost:8080/books/1
-curl -X POST -H "Content-Type: application/json" -d "{\"bookId\":1,\"author\":\"Іра\",\"text\":\"Класна\"}" http://localhost:8080/comments
+curl "http://localhost:8080/api/books?q=жадан"
+curl http://localhost:8080/api/books/1
+curl -X POST -H "Content-Type: application/json" -d "{\"bookId\":1,\"author\":\"Іра\",\"text\":\"Класна\"}" http://localhost:8080/api/comments
 ```
 
-Помилки ловить `ApiExceptionHandler` (`@RestControllerAdvice`) і завжди віддає один формат:
+Помилки API ловить `ApiExceptionHandler` (`@RestControllerAdvice`), а помилки сторінок - `PageExceptionHandler` і завжди віддає один формат:
 
 ```json
-{"status":404,"error":"Not Found","message":"Book 999 not found","path":"/books/999","timestamp":"..."}
+{"status":404,"error":"Not Found","message":"Book 999 not found","path":"/api/books/999","timestamp":"..."}
 ```
 
 400 - кривий параметр або пусте поле, 404 - немає такої книги/відгуку чи адреси, 405 - не той метод, 409 - відгук уже не можна видалити, 500 - щось з базою.

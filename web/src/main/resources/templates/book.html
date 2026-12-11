@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(${book.title})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<h1 th:text="${book.title}">Назва</h1>
+<p class="muted" th:text="${book.author} + ', ' + ${book.pubYear}">Автор, рік</p>
+
+<h3 th:text="#{comments.title}">Відгуки</h3>
+<p th:if="${#lists.isEmpty(comments)}" th:text="#{comments.empty}">Поки що нічого</p>
+<ul th:unless="${#lists.isEmpty(comments)}" class="comments">
+    <li th:each="c : ${comments}">
+        <b th:text="${c.author} + ':'">Автор:</b>
+        <span th:text="${c.text}">текст</span>
+        <span class="muted" th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></span>
+        <form method="post" th:action="@{/books/{id}/comments/{cid}/delete(id=${book.id},cid=${c.id})}" class="inline">
+            <button type="submit" th:text="#{comments.delete}">видалити</button>
+        </form>
+    </li>
+</ul>
+
+<h3 th:text="#{comments.add}">Залишити відгук</h3>
+<form method="post" th:action="@{/books/{id}/comments(id=${book.id})}" th:object="${commentForm}" class="form">
+    <label th:text="#{comments.author}">Ім'я</label>
+    <input type="text" th:field="*{author}">
+    <span class="err" th:if="${#fields.hasErrors('author')}" th:errors="*{author}"></span>
+
+    <label th:text="#{comments.text}">Відгук</label>
+    <textarea rows="3" th:field="*{text}"></textarea>
+    <span class="err" th:if="${#fields.hasErrors('text')}" th:errors="*{text}"></span>
+
+    <button type="submit" th:text="#{comments.send}">Додати</button>
+</form>
+
+<p><a th:href="@{/books}" th:text="#{nav.back}">Назад</a></p>
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>

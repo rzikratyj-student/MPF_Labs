@@ -1,26 +1,27 @@
 package sumdu.edu.ua.web.controller;
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sumdu.edu.ua.config.AppProperties;
 import sumdu.edu.ua.core.domain.Book;
-import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
 import sumdu.edu.ua.core.service.CatalogService;
 import sumdu.edu.ua.core.service.CommentService;
-import sumdu.edu.ua.web.dto.BookDetails;
-import sumdu.edu.ua.web.dto.BookRequest;
+import sumdu.edu.ua.web.dto.BookForm;
+import sumdu.edu.ua.web.dto.CommentForm;
 
-@RestController
+@Controller
 @RequestMapping("/books")
 public class BooksController {
 
@@ -37,28 +38,66 @@ public class BooksController {
     }
 
     @GetMapping
-    public Page<Book> list(@RequestParam(required = false) String q,
-                           @RequestParam(defaultValue = "0") int page,
-                           @RequestParam(required = false) Integer size,
-                           @RequestParam(defaultValue = "id") String sort) {
+    public String list(@RequestParam(required = false) String q,
+                       @RequestParam(defaultValue = "0") int page,
+                       @RequestParam(defaultValue = "id") String sort,
+                       Model model) {
         boolean desc = sort.startsWith("-");
         String field = desc ? sort.substring(1) : sort;
-        int pageSize = size == null ? props.pageSize() : size;
-        return catalog.search(q, new PageRequest(page, pageSize, field, desc));
+        var result = catalog.search(q, new PageRequest(Math.max(page, 0), props.pageSize(), field, desc));
+        model.addAttribute("books", result.getItems());
+        model.addAttribute("page", result);
+        model.addAttribute("q", q);
+        model.addAttribute("sort", sort);
+        return "books";
     }
 
     @GetMapping("/{id}")
-    public BookDetails get(@PathVariable long id) {
-        Book book = catalog.get(id);
-        return new BookDetails(book, comments.list(id, new PageRequest(0, props.commentsOnPage())));
+    public String details(@PathVariable long id, Model model) {
+        model.addAttribute("book", catalog.get(id));
+        model.addAttribute("comments", comments.list(id, new PageRequest(0, props.commentsOnPage())).getItems());
+        if (!model.containsAttribute("commentForm")) {
+            model.addAttribute("commentForm", new CommentForm());
+        }
+        return "book";
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Book add(@RequestBody BookRequest body) {
-        int year = body.pubYear() == null ? 0 : body.pubYear();
-        Book saved = catalog.add(body.title(), body.author(), year);
-        log.info("New book #{} '{}'", saved.getId(), saved.getTitle());
-        return saved;
+    @GetMapping("/add")
+    public String addForm(Model model) {
+        model.addAttribute("book", new BookForm());
+        return "book-form";
+    }
+
+    @PostMapping("/add")
+    public String add(@Valid @ModelAttribute("book") BookForm form, BindingResult errors,
+                      RedirectAttributes flash) {
+        if (errors.hasErrors()) {
+            return "book-form";
+        }
+        Book saved = catalog.add(form.getTitle(), form.getAuthor(), form.getPubYear());
+        log.info("New book #{} '{}' added from form", saved.getId(), saved.getTitle());
+        flash.addFlashAttribute("message", "book.added");
+        return "redirect:/books/" + saved.getId();
+    }
+
+    @PostMapping("/{id}/comments")
+    public String addComment(@PathVariable long id, @Valid @ModelAttribute("commentForm") CommentForm form,
+                             BindingResult errors, Model model) {
+        if (errors.hasErrors()) {
+            model.addAttribute("book", catalog.get(id));
+            model.addAttribute("comments", comments.list(id, new PageRequest(0, props.commentsOnPage())).getItems());
+            return "book";
+        }
+        var saved = comments.add(id, form.getAuthor(), form.getText());
+        log.info("New comment #{} for book {} from '{}', length {}",
+                saved.getId(), id, saved.getAuthor(), saved.getText().length());
+        return "redirect:/books/" + id;
+    }
+
+    @PostMapping("/{id}/comments/{commentId}/delete")
+    public String deleteComment(@PathVariable long id, @PathVariable long commentId) {
+        comments.delete(id, commentId);
+        log.info("Deleted comment #{} of book {}", commentId, id);
+        return "redirect:/books/" + id;
     }
 }

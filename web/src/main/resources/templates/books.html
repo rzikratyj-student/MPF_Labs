@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/header :: head(#{books.title})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<h1 th:text="#{books.title}">Книги</h1>
+
+<form method="get" th:action="@{/books}" class="search">
+    <input name="q" th:value="${q}" th:placeholder="#{books.search.hint}">
+    <select name="sort">
+        <option value="id" th:selected="${sort == 'id'}" th:text="#{sort.default}"></option>
+        <option value="title" th:selected="${sort == 'title'}" th:text="#{sort.title}"></option>
+        <option value="author" th:selected="${sort == 'author'}" th:text="#{sort.author}"></option>
+        <option value="-pubYear" th:selected="${sort == '-pubYear'}" th:text="#{sort.newFirst}"></option>
+        <option value="pubYear" th:selected="${sort == 'pubYear'}" th:text="#{sort.oldFirst}"></option>
+    </select>
+    <button th:text="#{books.search}">Шукати</button>
+</form>
+
+<p th:if="${#lists.isEmpty(books)}" class="empty" th:text="#{books.empty}">Немає книг</p>
+
+<table th:unless="${#lists.isEmpty(books)}">
+    <thead>
+    <tr>
+        <th th:text="#{book.title}">Назва</th>
+        <th th:text="#{book.author}">Автор</th>
+        <th th:text="#{book.year}">Рік</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="b : ${books}">
+        <td><a th:href="@{/books/{id}(id=${b.id})}" th:text="${b.title}">Назва</a></td>
+        <td th:text="${b.author}">Автор</td>
+        <td th:text="${b.pubYear}">2000</td>
+    </tr>
+    </tbody>
+</table>
+
+<div class="pager" th:if="${page.totalPages > 1}">
+    <a th:if="${page.page > 0}" th:href="@{/books(q=${q},sort=${sort},page=${page.page - 1})}">&larr;</a>
+    <span th:text="#{pager.info(${page.page + 1}, ${page.totalPages})}">1 / 3</span>
+    <a th:if="${page.page + 1 < page.totalPages}" th:href="@{/books(q=${q},sort=${sort},page=${page.page + 1})}">&rarr;</a>
+</div>
+
+<footer th:replace="~{fragments/header :: footer}"></footer>
+</body>
+</html>
