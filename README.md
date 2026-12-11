@@ -4,7 +4,7 @@
 
 - `core` - доменні класи (Book, Comment, Page, PageRequest), порти репозиторіїв і сервіси з правилами
 - `persistence` - JPA/Hibernate: сутності, репозиторії Spring Data і адаптери, які реалізують порти з `core`. Схему БД веде Flyway
-- `web` - сервлети, фільтр помилок, сторінки `index.html` і `book.html`
+- `web` - Spring MVC: контролери, шаблони Thymeleaf і FreeMarker, REST API, Spring Security, листи, AOP
 
 Залежності йдуть тільки так: `web -> core`, `persistence -> core`. `web` бачить `persistence` лише в пакеті `config`, де все збирається докупи.
 
@@ -14,11 +14,77 @@ JDK 21, Maven 3.9.
 
 ```
 mvn clean install
-cd web
-mvn jetty:run
+java -jar web/target/app.jar
 ```
 
-Відкрити http://localhost:8080/
+Відкрити http://localhost:8080/ і увійти як `admin` / `admin123` або `olena` / `olena123`.
+
+Кожна лабораторна лежить в окремій гілці: `lab1`, `lab2`, `lab3-javalin`, `lab4` ... `lab10`, `deploy`. Нижче описано все від останньої лаби до першої.
+
+## Розгортання на Render (гілка deploy)
+
+### Як усе влаштовано
+
+- код лежить на GitHub, гілка `deploy`
+- Render сам збирає Docker-образ з `Dockerfile` у корені і запускає його як Web Service
+- база - окремий сервіс PostgreSQL на Render
+- застосунок дізнається адресу, логін і пароль бази тільки зі змінних середовища, у коді їх немає
+- схему в PostgreSQL створює Flyway при старті, Hibernate лише звіряє її (`ddl-auto=validate`)
+- GitHub Actions (`.github/workflows/ci.yml`) на кожен push ганяє `mvn test` і збирає `app.jar`
+
+### Профілі
+
+| Профіль | База | Коли |
+|---|---|---|
+| без профілю | H2 у файлі `./data/books` | локально, нічого ставити не треба |
+| `prod` | PostgreSQL | Docker і Render |
+
+Змінні для `prod`:
+
+| Змінна | Приклад |
+|---|---|
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://dpg-xxxx-a:5432/mpf_labs` |
+| `SPRING_DATASOURCE_USERNAME` | `mpf_user` |
+| `SPRING_DATASOURCE_PASSWORD` | пароль з Render |
+| `PORT` | Render ставить сам |
+| `APP_BASE_URL` | `https://mpf-labs.onrender.com` |
+| `MAIL_ENABLED`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `APP_MAIL_ADMIN` | якщо потрібна пошта |
+
+Замість `SPRING_DATASOURCE_*` можна дати окремо `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (так робить `render.yaml`).
+
+Увага: Render показує Internal Database URL у вигляді `postgresql://user:pass@host/db`. Для Java треба переписати його як `jdbc:postgresql://host:5432/db`, а логін і пароль покласти в окремі змінні.
+
+### Локально з PostgreSQL
+
+```
+mvn clean package -pl web -am -DskipTests
+docker build -t mpf-labs-web .
+docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/mpf_labs -e SPRING_DATASOURCE_USERNAME=mpf_user -e SPRING_DATASOURCE_PASSWORD=mpf_pass mpf-labs-web
+```
+
+### Кроки на Render
+
+1. New - PostgreSQL, назва `mpf-labs-db`, база `mpf_labs`, план Free. Після створення скопіювати Internal Database URL, логін і пароль.
+2. New - Web Service - підключити репозиторій `MPF_Labs`, гілка `deploy`, Runtime: Docker, Dockerfile Path: `./Dockerfile`.
+3. У розділі Environment додати змінні з таблиці вище (`SPRING_PROFILES_ACTIVE=prod` вже стоїть у Dockerfile).
+4. Health Check Path: `/actuator/health`.
+5. Deploy. У логах має бути `Successfully applied 3 migrations` і `Started AppInit`.
+
+Або простіше: New - Blueprint і вибрати цей репозиторій, Render прочитає `render.yaml` і створить і базу, і сервіс разом.
+
+### Actuator
+
+| Адреса | Хто бачить |
+|---|---|
+| `/actuator/health` | усі (`{"status":"UP"}`), адмін бачить деталі: стан бази і диска |
+| `/actuator/info` | усі: назва, версія, Java, ОС |
+| `/actuator/metrics`, `/actuator/flyway`, `/actuator/env`, `/actuator/loggers`, `/actuator/beans`, `/actuator/mappings` | тільки ADMIN |
+
+```
+curl https://mpf-labs.onrender.com/actuator/health
+curl -u admin:admin123 https://mpf-labs.onrender.com/actuator/health
+curl -u admin:admin123 https://mpf-labs.onrender.com/actuator/metrics/http.server.requests
+```
 
 ## Винятки, AOP і тести (гілка lab10)
 

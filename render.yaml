@@ -1,0 +1,42 @@
+databases:
+  - name: mpf-labs-db
+    databaseName: mpf_labs
+    user: mpf_user
+    plan: free
+
+services:
+  - type: web
+    name: mpf-labs
+    runtime: docker
+    plan: free
+    branch: deploy
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: mpf-labs-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: mpf-labs-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: mpf-labs-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: mpf-labs-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: mpf-labs-db
+          property: password
+      - key: APP_BASE_URL
+        sync: false
+      - key: MAIL_ENABLED
+        value: "false"

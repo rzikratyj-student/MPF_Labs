@@ -24,11 +24,13 @@ public class MailService {
     private final JavaMailSender mailSender;
     private final EmailTemplateProcessor templates;
     private final AppProperties.Mail settings;
+    private final String baseUrl;
 
     public MailService(JavaMailSender mailSender, EmailTemplateProcessor templates, AppProperties props) {
         this.mailSender = mailSender;
         this.templates = templates;
         this.settings = props.mail();
+        this.baseUrl = props.baseUrl();
     }
 
     public String renderNewBook(Book book) {
@@ -38,7 +40,7 @@ public class MailService {
         model.put("year", String.valueOf(book.getPubYear()));
         model.put("added", LocalDateTime.now(ZoneId.of("Europe/Kyiv")).format(DATE));
         model.put("logoUrl", settings.logoUrl());
-        model.put("bookUrl", "http://localhost:8080/books/" + book.getId());
+        model.put("bookUrl", baseUrl + "/books/" + book.getId());
         return templates.process("new_book.ftl", model);
     }
 

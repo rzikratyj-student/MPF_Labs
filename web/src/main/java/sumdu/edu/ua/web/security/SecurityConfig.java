@@ -1,7 +1,6 @@
 package sumdu.edu.ua.web.security;
 
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,12 +22,15 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         var api = new AntPathRequestMatcher("/api/**");
         var commentsApi = new AntPathRequestMatcher("/comments/**");
+        var actuator = new AntPathRequestMatcher("/actuator/**");
 
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**").permitAll()
                         .requestMatchers("/login", "/register", "/confirm", "/error", "/403", "/oops").permitAll()
-                        .requestMatchers(PathRequest.toH2Console()).hasRole("ADMIN")
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
+                        .requestMatchers(new AntPathRequestMatcher("/h2-console/**")).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/books/add").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/books/**", "/users/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/books/*/comments").hasAnyRole("USER", "ADMIN")
@@ -49,8 +51,9 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e
                         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), api)
                         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), commentsApi)
+                        .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), actuator)
                         .accessDeniedHandler(accessDeniedHandler()))
-                .csrf(csrf -> csrf.ignoringRequestMatchers(api, commentsApi, PathRequest.toH2Console()))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(api, commentsApi, actuator, new AntPathRequestMatcher("/h2-console/**")))
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()));
 
         return http.build();

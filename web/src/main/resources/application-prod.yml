@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:mpf_labs}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:mpf_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:mpf_pass}}
+    hikari:
+      maximum-pool-size: 5
+  h2:
+    console:
+      enabled: false
+
+logging:
+  level:
+    org.hibernate: WARN
+    org.springframework.security: WARN
