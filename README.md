@@ -3,7 +3,7 @@
 Багатомодульний Maven-проєкт:
 
 - `core` - доменні класи (Book, Comment, Page, PageRequest), порти репозиторіїв і сервіси з правилами
-- `persistence` - реалізація портів на JDBC + H2, схема в `schema.sql`, тестові книги в `data.sql`
+- `persistence` - JPA/Hibernate: сутності, репозиторії Spring Data і адаптери, які реалізують порти з `core`. Схему БД веде Flyway
 - `web` - сервлети, фільтр помилок, сторінки `index.html` і `book.html`
 
 Залежності йдуть тільки так: `web -> core`, `persistence -> core`. `web` бачить `persistence` лише в пакеті `config`, де все збирається докупи.
@@ -19,6 +19,27 @@ mvn jetty:run
 ```
 
 Відкрити http://localhost:8080/
+
+## База через JPA і Flyway (гілка lab8)
+
+JDBC-коду більше немає ніде. У `persistence`:
+
+- `entity` - `BookEntity`, `UserEntity`, `CommentEntity`. Книга і користувач мають `@OneToMany` на відгуки (`cascade = ALL`, `orphanRemoval`), відгук має два `@ManyToOne` з `FetchType.LAZY`
+- `repository` - `BookRepository`, `UserRepository`, `CommentRepository` (є `findByUserId`)
+- `adapter` - `JpaCatalogAdapter`, `JpaCommentAdapter`, `JpaUserAdapter`: перетворюють сутності в доменні класи `core`, тут же `@Transactional`
+- `db/migration/V1__init.sql` - таблиці `books`, `users`, `comments` із зовнішніми ключами
+- `db/migration/V2__sample_data.sql` - тестові книги, користувачі (`admin`, `olena`, `petro`) і кілька відгуків
+
+`spring.jpa.hibernate.ddl-auto=none`, тобто схему створює тільки Flyway. SQL-запити Hibernate видно в консолі (`show-sql`).
+
+Нова сторінка `/users/{id}/comments` - усі відгуки одного користувача, зроблена на FreeMarker (`templates/user-comments.ftlh`). На сторінці книги ім'я автора відгуку веде туди.
+
+### H2 Console
+
+http://localhost:8080/h2-console
+
+- JDBC URL: `jdbc:h2:file:./data/books;AUTO_SERVER=TRUE` (шлях відносно папки, звідки запускали)
+- User: `sa`, пароль порожній
 
 ## Листи на FreeMarker (гілка lab7)
 

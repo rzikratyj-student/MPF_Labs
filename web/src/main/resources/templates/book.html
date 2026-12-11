@@ -11,7 +11,7 @@
 <p th:if="${#lists.isEmpty(comments)}" th:text="#{comments.empty}">Поки що нічого</p>
 <ul th:unless="${#lists.isEmpty(comments)}" class="comments">
     <li th:each="c : ${comments}">
-        <b th:text="${c.author} + ':'">Автор:</b>
+        <a th:href="@{/users/{uid}/comments(uid=${c.userId})}"><b th:text="${c.author} + ':'">Автор:</b></a>
         <span th:text="${c.text}">текст</span>
         <span class="muted" th:text="${#temporals.format(c.createdAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></span>
         <form method="post" th:action="@{/books/{id}/comments/{cid}/delete(id=${book.id},cid=${c.id})}" class="inline">

@@ -82,5 +82,9 @@ class CommentServiceTest {
         public void delete(long bookId, long commentId) {
             deleted.add(commentId);
         }
+
+        public List<Comment> findByUser(long userId) {
+            return List.of();
+        }
     }
 }

@@ -1,5 +1,6 @@
 package sumdu.edu.ua.core.service;
 
+import jakarta.transaction.Transactional;
 import sumdu.edu.ua.core.domain.Book;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
@@ -39,6 +40,7 @@ public class CatalogService {
                 .orElseThrow(() -> new NotFoundException("Book " + id + " not found"));
     }
 
+    @Transactional
     public Book add(String title, String author, int pubYear) {
         if (title == null || title.isBlank() || author == null || author.isBlank()) {
             throw new ValidationException("title and author are required");

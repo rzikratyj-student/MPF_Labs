@@ -1,5 +1,6 @@
 package sumdu.edu.ua.core.service;
 
+import jakarta.transaction.Transactional;
 import sumdu.edu.ua.core.domain.Comment;
 import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
@@ -12,6 +13,7 @@ import sumdu.edu.ua.core.port.CommentRepositoryPort;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 public class CommentService {
 
@@ -36,6 +38,7 @@ public class CommentService {
         return repo.list(bookId, null, null, request);
     }
 
+    @Transactional
     public Comment add(long bookId, String author, String text) {
         if (author == null || author.isBlank() || text == null || text.isBlank()) {
             throw new ValidationException("author and text are required");
@@ -50,6 +53,7 @@ public class CommentService {
         return repo.add(bookId, author.trim(), text.trim());
     }
 
+    @Transactional
     public void delete(long bookId, long commentId) {
         Comment comment = repo.findById(bookId, commentId)
                 .orElseThrow(() -> new NotFoundException("Comment " + commentId + " not found"));
@@ -57,6 +61,10 @@ public class CommentService {
             throw new ConflictException("Comment is older than 24 hours and can not be deleted");
         }
         repo.delete(bookId, commentId);
+    }
+
+    public List<Comment> getCommentsByUser(long userId) {
+        return repo.findByUser(userId);
     }
 
     boolean isTooOld(Instant createdAt) {

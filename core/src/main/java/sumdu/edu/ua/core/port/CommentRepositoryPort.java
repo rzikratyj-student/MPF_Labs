@@ -5,6 +5,7 @@ import sumdu.edu.ua.core.domain.Page;
 import sumdu.edu.ua.core.domain.PageRequest;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface CommentRepositoryPort {
@@ -16,4 +17,6 @@ public interface CommentRepositoryPort {
     Optional<Comment> findById(long bookId, long commentId);
 
     void delete(long bookId, long commentId);
+
+    List<Comment> findByUser(long userId);
 }
