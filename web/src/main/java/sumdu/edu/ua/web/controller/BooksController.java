@@ -20,6 +20,7 @@ import sumdu.edu.ua.core.service.CatalogService;
 import sumdu.edu.ua.core.service.CommentService;
 import sumdu.edu.ua.web.dto.BookForm;
 import sumdu.edu.ua.web.dto.CommentForm;
+import sumdu.edu.ua.web.mail.MailService;
 
 @Controller
 @RequestMapping("/books")
@@ -30,11 +31,14 @@ public class BooksController {
     private final CatalogService catalog;
     private final CommentService comments;
     private final AppProperties props;
+    private final MailService mailService;
 
-    public BooksController(CatalogService catalog, CommentService comments, AppProperties props) {
+    public BooksController(CatalogService catalog, CommentService comments, AppProperties props,
+                           MailService mailService) {
         this.catalog = catalog;
         this.comments = comments;
         this.props = props;
+        this.mailService = mailService;
     }
 
     @GetMapping
@@ -76,6 +80,7 @@ public class BooksController {
         }
         Book saved = catalog.add(form.getTitle(), form.getAuthor(), form.getPubYear());
         log.info("New book #{} '{}' added from form", saved.getId(), saved.getTitle());
+        mailService.sendNewBookEmail(saved);
         flash.addFlashAttribute("message", "book.added");
         return "redirect:/books/" + saved.getId();
     }

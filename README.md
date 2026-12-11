@@ -20,6 +20,42 @@ mvn jetty:run
 
 Відкрити http://localhost:8080/
 
+## Листи на FreeMarker (гілка lab7)
+
+Після того як книгу додали через форму `/books/add`, застосунок шле HTML-лист про нову книгу.
+
+- `mail-templates/new_book.ftl` - шаблон листа: назва, автор, рік, дата додавання, логотип з GitHub, позначка «Раритетне видання!» для книг до 2000 року, кнопка і підвал
+- `EmailFreemarkerConfig` - окрема конфігурація FreeMarker тільки для листів
+- `EmailTemplateProcessor` - рендерить шаблон у рядок
+- `MailService` - збирає модель, рендерить і відправляє через `JavaMailSender`
+
+Сторінки сайту лишились на Thymeleaf.
+
+### Як увімкнути пошту
+
+Паролів у коді немає, все задається змінними середовища:
+
+| Змінна | Що це |
+|---|---|
+| `MAIL_ENABLED` | `true`, щоб реально слати листи |
+| `MAIL_USERNAME` | ваша адреса Gmail |
+| `MAIL_PASSWORD` | 16-символьний App Password (Google Account - Security - App passwords, потрібна двофакторка) |
+| `MAIL_TO` | куди слати лист |
+
+Windows PowerShell:
+
+```
+$env:MAIL_ENABLED="true"
+$env:MAIL_USERNAME="you@gmail.com"
+$env:MAIL_PASSWORD="xxxx xxxx xxxx xxxx"
+$env:MAIL_TO="you@gmail.com"
+java -jar web/target/web.war
+```
+
+Якщо пошта вимкнена або Gmail не пустив, книга все одно зберігається, а в лозі буде рядок про те, що лист не пішов.
+
+Подивитись, як виглядає лист, можна без пошти: http://localhost:8080/mail/preview/1
+
 ## Сторінки на Thymeleaf (гілка lab6)
 
 | Адреса | Шаблон | Що там |

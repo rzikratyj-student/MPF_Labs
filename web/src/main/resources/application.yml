@@ -5,6 +5,20 @@ spring:
     basename: messages
     encoding: UTF-8
     fallback-to-system-locale: false
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+  freemarker:
+    template-loader-path: classpath:/templates/
+    charset: UTF-8
 
 server:
   port: 8080
@@ -16,6 +30,11 @@ app:
   title: Каталог книг
   page-size: 5
   comments-on-page: 20
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:${MAIL_USERNAME:bookapp@localhost}}
+    to: ${MAIL_TO:}
+    logo-url: https://raw.githubusercontent.com/rzikratyj-student/MPF_Labs/lab7/web/src/main/resources/static/img/logo.png
 
 logging:
   level:
