@@ -63,8 +63,9 @@ async function load() {
 
 document.getElementById('f').addEventListener('submit', async e => {
     e.preventDefault();
-    const body = new URLSearchParams(new FormData(e.target));
-    const r = await fetch(`books/${id}/comments`, { method: 'POST', body });
+    const f = new FormData(e.target);
+    const body = JSON.stringify({ bookId: Number(id), author: f.get('author'), text: f.get('text') });
+    const r = await fetch('comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     if (r.ok) { e.target.reset(); msg.textContent = ''; load(); } else { showError(r); }
 });
 load();

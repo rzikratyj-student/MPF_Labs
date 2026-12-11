@@ -3,9 +3,9 @@ package sumdu.edu.ua.web;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import jakarta.servlet.Filter;
-import jakarta.servlet.http.HttpServlet;
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RestController;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -24,17 +24,17 @@ class WebArchitectureTest {
     }
 
     @Test
-    void servletsLiveOnlyInWeb() {
-        classes().that().areAssignableTo(HttpServlet.class)
-                .or().haveSimpleNameEndingWith("Servlet")
-                .should().resideInAPackage("..web.http..")
+    void controllersLiveOnlyInWebController() {
+        classes().that().areAnnotatedWith(RestController.class)
+                .or().areAnnotatedWith(Controller.class)
+                .should().resideInAPackage("..web.controller..")
                 .check(imported);
     }
 
     @Test
-    void filtersLiveOnlyInWeb() {
-        classes().that().implement(Filter.class)
-                .should().resideInAPackage("..web..")
+    void controllersDoNotUseRepositoriesDirectly() {
+        noClasses().that().resideInAPackage("..web.controller..")
+                .should().dependOnClassesThat().resideInAPackage("..core.port..")
                 .check(imported);
     }
 

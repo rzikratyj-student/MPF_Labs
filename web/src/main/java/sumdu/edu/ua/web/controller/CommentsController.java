@@ -1,0 +1,57 @@
+package sumdu.edu.ua.web.controller;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import sumdu.edu.ua.core.domain.Comment;
+import sumdu.edu.ua.core.domain.Page;
+import sumdu.edu.ua.core.domain.PageRequest;
+import sumdu.edu.ua.core.exception.ValidationException;
+import sumdu.edu.ua.core.service.CommentService;
+import sumdu.edu.ua.web.dto.CommentRequest;
+
+@RestController
+public class CommentsController {
+
+    private static final Logger log = LoggerFactory.getLogger(CommentsController.class);
+
+    private final CommentService comments;
+
+    public CommentsController(CommentService comments) {
+        this.comments = comments;
+    }
+
+    @GetMapping("/books/{bookId}/comments")
+    public Page<Comment> list(@PathVariable long bookId,
+                              @RequestParam(defaultValue = "0") int page,
+                              @RequestParam(defaultValue = "20") int size) {
+        return comments.list(bookId, new PageRequest(page, size));
+    }
+
+    @PostMapping("/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Comment add(@RequestBody CommentRequest body) {
+        if (body.bookId() == null || body.bookId() < 1) {
+            throw new ValidationException("bookId is required");
+        }
+        Comment saved = comments.add(body.bookId(), body.author(), body.text());
+        log.info("New comment #{} for book {} from '{}', length {}",
+                saved.getId(), saved.getBookId(), saved.getAuthor(), saved.getText().length());
+        return saved;
+    }
+
+    @DeleteMapping("/books/{bookId}/comments/{commentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long bookId, @PathVariable long commentId) {
+        comments.delete(bookId, commentId);
+        log.info("Deleted comment #{} of book {}", commentId, bookId);
+    }
+}
